@@ -59,6 +59,7 @@ import '../../features/legal/affiliate_disclosure_screen.dart';
 import '../../features/legal/contact_screen.dart';
 import '../../features/legal/privacy_policy_screen.dart';
 import '../../features/legal/terms_of_service_screen.dart';
+import '../config/platform_features.dart';
 import '../../features/live/presentation/join_match_screen.dart';
 import '../../features/live/presentation/live_view_screen.dart';
 import '../../features/marketplace/presentation/marketplace_screen.dart';
@@ -1242,6 +1243,13 @@ final appRouter = GoRouter(
       if (loc.startsWith('/live') || loc == '/call') {
         return '/';
       }
+    }
+
+    // iPhone is voice-only: Go Live / Watch Live (screen + camera sharing)
+    // is not offered there, so no link or notification can open it.
+    if (!PlatformFeatures.liveVideoEnabled &&
+        (loc == '/live' || loc.startsWith('/live/'))) {
+      return '/';
     }
 
     if (kDebugMode) {

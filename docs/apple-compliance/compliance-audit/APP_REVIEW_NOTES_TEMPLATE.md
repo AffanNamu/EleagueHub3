@@ -70,7 +70,8 @@ USER-GENERATED CONTENT (Guideline 1.2)
 BACKGROUND MODES (Guideline 2.5.4)
 The app declares only "remote-notification" for push notifications (chat and
 league updates). It does not declare background audio: voice rooms run only
-while the app is open.
+while the app is open. The iOS app has no video calling, screen sharing or
+live video streaming; voice rooms are audio-only.
 
 ACCOUNT DELETION (Guideline 5.1.1(v))
 Settings → Delete Account. The user confirms their identity, then the account

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/config/platform_features.dart';
 import '../../../core/locale/app_localizations.dart';
 import '../../../core/persistence/prefs_service.dart';
 import '../../../core/routing/app_router.dart';
@@ -722,8 +723,9 @@ class _HomeTab extends StatelessWidget {
                 onTap: () => _navigate(context, '/leagues/create'),
               ),
             ),
-            // Live Match — mobile only
-            if (!isWeb) ...[
+            // Live Match (screen + camera sharing) — Android only: not on web,
+            // and not on iPhone, which is voice-only (PlatformFeatures).
+            if (PlatformFeatures.liveVideoEnabled) ...[
               const SizedBox(width: 12),
               Expanded(
                 child: _QuickActionCard(

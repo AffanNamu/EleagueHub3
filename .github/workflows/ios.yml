@@ -230,15 +230,15 @@ jobs:
           		</dict>
           	</array>
           	<key>NSCameraUsageDescription</key>
-          	<string>eSportlyic uses your camera to scan QR codes, capture profile/media content, and enable video during live league sessions.</string>
+          	<string>eSportlyic uses your camera to scan league QR codes so you can join a league quickly.</string>
           	<key>NSMicrophoneUsageDescription</key>
-          	<string>eSportlyic uses your microphone for voice chat and audio during live league sessions and recordings.</string>
+          	<string>eSportlyic uses your microphone for voice rooms and for voice messages you choose to record.</string>
           	<key>NSPhotoLibraryUsageDescription</key>
           	<string>eSportlyic needs access to your photo library to let you select images and media to upload.</string>
           	<key>NSPhotoLibraryAddUsageDescription</key>
           	<string>eSportlyic saves media you create or download to your photo library when you choose to.</string>
           	<key>NSLocalNetworkUsageDescription</key>
-          	<string>eSportlyic uses your local network to establish low-latency audio/video connections during live league sessions.</string>
+          	<string>eSportlyic may use your local network to connect voice rooms with less delay.</string>
           	<key>GADApplicationIdentifier</key>
           	<string>${IOS_ADMOB_APP_ID}</string>
           	<key>SKAdNetworkItems</key>
