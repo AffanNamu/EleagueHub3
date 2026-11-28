@@ -63,6 +63,7 @@ Use a fresh install. Tick each on iPhone; repeat starred items on iPad.
 - [ ] Feed: post, edit, comment; a blocked word is refused; report a post.
 - [ ] Voice room: create → only a **microphone** prompt (no camera), pre-permission button says "Continue"; leave → mic indicator turns off. Background the app during a call → the app does **not** keep audio running (expected; no background audio mode).
 - [ ] QR scanner pre-permission button says "Continue".
+- [ ] No video features on iPhone: no "Live Match" card on Home, no Live section on a match's details, and `/live` links open Home.
 - [ ] Push notification arrives with the app in the background.
 - [ ] **Purchases (sandbox):** for every product attached to the submission —
   - [ ] the price shown in the app equals the price on Apple's payment sheet;

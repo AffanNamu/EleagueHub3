@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/user_friendly_error.dart';
+import '../../../core/config/platform_features.dart';
 import '../../../core/locale/app_localizations.dart';
 import '../../../core/persistence/prefs_service.dart';
 import '../../../core/services/connectivity_service.dart';
@@ -532,8 +533,12 @@ class _MatchDetailScreenState extends ConsumerState<MatchDetailScreen> {
                           const SizedBox(height: 12),
                           _buildPosterButton(context),
                           const SizedBox(height: 16),
-                          _buildLiveSection(context),
-                          const SizedBox(height: 16),
+                          // Go Live (screen + camera sharing) isn't offered
+                          // on iPhone, which is voice-only.
+                          if (PlatformFeatures.liveVideoEnabled) ...[
+                            _buildLiveSection(context),
+                            const SizedBox(height: 16),
+                          ],
                           _buildHighlightsSection(
                             context,
                             uploadState: uploadState,
