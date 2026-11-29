@@ -774,13 +774,29 @@ class _SubscriptionDisclosure extends StatelessWidget {
       children: [
         if (useNativeIAP)
           Text(
-            '${context.l10n.tr('upgrade_plan_disclosure_prefix')}$storeName'
-            '${context.l10n.tr('upgrade_plan_disclosure_mid')}$storeName'
-            '${context.l10n.tr('upgrade_plan_disclosure_suffix')}',
+            // The translated pieces have no spaces at their edges, so join
+            // them with spaces (none before punctuation such as '.').
+            _joinWords([
+              context.l10n.tr('upgrade_plan_disclosure_prefix'),
+              storeName,
+              context.l10n.tr('upgrade_plan_disclosure_mid'),
+              storeName,
+              context.l10n.tr('upgrade_plan_disclosure_suffix'),
+            ]),
+            style: bodyStyle,
+          ),
+        if (useNativeIAP) const SizedBox(height: 8),
+        // Auto-renewal terms (App Review 3.1.2(c) / DPLA Schedule 2).
+        if (useNativeIAP)
+          Text(
+            context.l10n
+                .tr('upgrade_plan_auto_renew_notice')
+                .replaceAll('{store}', storeName),
             style: bodyStyle,
           ),
         if (useNativeIAP) const SizedBox(height: 8),
         Wrap(
+          spacing: 4,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(context.l10n.tr('upgrade_plan_agree_to_our_prefix'),
@@ -802,15 +818,30 @@ class _SubscriptionDisclosure extends StatelessWidget {
                   builder: (_) => const PrivacyPolicyScreen(),
                 ),
               ),
-              child: Text(context.l10n.tr('upgrade_plan_privacy_policy'),
-                  style: linkStyle),
+              child: Text.rich(TextSpan(
+                text: context.l10n.tr('upgrade_plan_privacy_policy'),
+                style: linkStyle,
+                children: [TextSpan(text: '.', style: bodyStyle)],
+              )),
             ),
-            Text('.', style: bodyStyle),
           ],
         ),
       ],
     );
   }
+}
+
+/// Joins translated pieces with single spaces, without a space before
+/// punctuation that begins a piece (e.g. '. Subscriptions…').
+String _joinWords(List<String> parts) {
+  final buf = StringBuffer();
+  for (final raw in parts) {
+    final part = raw.trim();
+    if (part.isEmpty) continue;
+    if (buf.isNotEmpty && !RegExp(r'^[.,;:!?،。]').hasMatch(part)) buf.write(' ');
+    buf.write(part);
+  }
+  return buf.toString();
 }
 
 // ── Tier tabs widget ─────────────────────────────────────────────────────
