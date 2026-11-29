@@ -123,9 +123,45 @@ class GlassScaffold extends StatelessWidget {
                 ),
               ),
             ),
-          Positioned.fill(child: body),
+          Positioned.fill(child: _WideScreenContent(child: body)),
         ],
       ),
+    );
+  }
+}
+
+/// Phone-style layouts stretch edge to edge on wide screens (an iPad in
+/// landscape is 1180-1366pt wide), which App Review sees when it tests on
+/// iPad. Above [maxWidth] the content is centred at [maxWidth] while the
+/// background keeps filling the screen. MediaQuery's size is narrowed to
+/// match, so layouts that read the screen width agree with the space they
+/// actually get. Narrower screens -- every phone, and iPads in portrait --
+/// are passed through unchanged.
+class _WideScreenContent extends StatelessWidget {
+  const _WideScreenContent({required this.child});
+
+  static const double maxWidth = 900;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth <= maxWidth) return child;
+        final mq = MediaQuery.of(context);
+        return Align(
+          alignment: Alignment.topCenter,
+          child: SizedBox(
+            width: maxWidth,
+            height: constraints.maxHeight,
+            child: MediaQuery(
+              data: mq.copyWith(size: Size(maxWidth, mq.size.height)),
+              child: child,
+            ),
+          ),
+        );
+      },
     );
   }
 }
