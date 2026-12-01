@@ -388,6 +388,18 @@ class GooglePlayBillingService {
 
   // ── Core purchase flow ────────────────────────────────────────────────────
 
+  /// Product IDs with a _purchase() call in progress. The store delivers
+  /// each purchase event to every purchaseStream listener, and the
+  /// app-level listener (PurchaseStreamListenerService ->
+  /// reconcileExternalPurchase) subscribed first, so it used to record the
+  /// purchase before the flow did -- as productType 'restored_purchase'
+  /// with no attemptId. The flow's own write then counted as an overwrite,
+  /// which firestore.rules refuses (productType may not change), so the
+  /// flow reported "couldn't save the receipt" after a successful charge
+  /// and never activated the plan or submitted the verification request.
+  /// reconcileExternalPurchase now leaves these products to the flow.
+  final Set<String> _inFlightProductIds = <String>{};
+
   Future<GooglePlayPurchaseResult> _purchase({
     required String productId,
     required String attemptId,
@@ -396,6 +408,31 @@ class GooglePlayBillingService {
     required String productType,
     required String productSubType,
     bool isSubscription = false,
+  }) async {
+    _inFlightProductIds.add(productId);
+    try {
+      return await _purchaseInFlight(
+        productId: productId,
+        attemptId: attemptId,
+        flowLabel: flowLabel,
+        leagueName: leagueName,
+        productType: productType,
+        productSubType: productSubType,
+        isSubscription: isSubscription,
+      );
+    } finally {
+      _inFlightProductIds.remove(productId);
+    }
+  }
+
+  Future<GooglePlayPurchaseResult> _purchaseInFlight({
+    required String productId,
+    required String attemptId,
+    required String flowLabel,
+    required String leagueName,
+    required String productType,
+    required String productSubType,
+    required bool isSubscription,
   }) async {
     final uid = _uid();
     if (uid.isEmpty) {
@@ -513,6 +550,22 @@ class GooglePlayBillingService {
                   '[GPB] Firestore record error (attempt 1): $e',
                 );
               }
+              // The deterministic paymentId may already exist for this
+              // transaction (recorded by the app-level listener or an
+              // earlier attempt); rewriting it is refused by the rules.
+              // That receipt is real, so continue with it.
+              if (await _paymentAlreadyRecorded(paymentId, uid)) {
+                await _markAttemptPaid(
+                  attemptId: attemptId,
+                  paymentId: paymentId,
+                  orderId: orderId,
+                  purchaseToken: token,
+                  now: now,
+                );
+                receiptPersisted = true;
+              }
+            }
+            if (!receiptPersisted) {
               try {
                 await Future<void>.delayed(const Duration(seconds: 2));
                 await _recordGooglePlayPurchase(
@@ -743,6 +796,50 @@ class GooglePlayBillingService {
         .timeout(const Duration(seconds: 20));
   }
 
+  /// True when payments/{paymentId} already exists for [uid] -- i.e. this
+  /// transaction's receipt is already saved (the paymentId is derived from
+  /// the store's transaction id, so it is the same receipt).
+  Future<bool> _paymentAlreadyRecorded(String paymentId, String uid) async {
+    try {
+      final snap = await _firestore
+          .collection('payments')
+          .doc(paymentId)
+          .get()
+          .timeout(const Duration(seconds: 10));
+      return snap.exists && (snap.data()?['userId'] == uid);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Best-effort link of the payment attempt to an already-saved receipt
+  /// (the same fields _recordGooglePlayPurchase writes on the attempt).
+  Future<void> _markAttemptPaid({
+    required String attemptId,
+    required String paymentId,
+    required String orderId,
+    required String purchaseToken,
+    required int now,
+  }) async {
+    if (attemptId.trim().isEmpty) return;
+    try {
+      await _firestore.collection('payment_attempts').doc(attemptId).set(
+        <String, dynamic>{
+          'status': 'client_success',
+          'paymentId': paymentId,
+          'receiptId': orderId,
+          'providerTransactionId': orderId,
+          'purchaseToken': purchaseToken,
+          'paidAtMs': now,
+          'updatedAtMs': now,
+        },
+        SetOptions(merge: true),
+      ).timeout(const Duration(seconds: 10));
+    } catch (e) {
+      if (kDebugMode) debugPrint('[GPB] attempt link failed (ignored): $e');
+    }
+  }
+
   // ── Error normaliser ──────────────────────────────────────────────────────
 
   String _cleanError(Object e) {
@@ -807,6 +904,12 @@ class GooglePlayBillingService {
   Future<void> reconcileExternalPurchase(PurchaseDetails purchase) async {
     final uid = _uid();
     if (uid.isEmpty) return;
+
+    // A _purchase() call for this product is in progress: it finishes and
+    // records this transaction itself, with the right productType and
+    // attemptId, then activates/fulfils it. Recording it here first made
+    // that flow's write fail (see _inFlightProductIds).
+    if (_inFlightProductIds.contains(purchase.productID)) return;
 
     try {
       if (purchase.pendingCompletePurchase) {

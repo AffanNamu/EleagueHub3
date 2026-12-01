@@ -91,9 +91,18 @@ class MasterLeaguesRepositoryFirebase {
     return RegExp(r'^eS[A-Za-z0-9]{4,12}$').hasMatch(s);
   }
 
-  static bool _isGooglePlayProvider(String? provider) {
+  /// Store-delivered purchases (Google Play or the App Store). Their
+  /// receipts come from the store via in_app_purchase and are accepted
+  /// without the server-side `verification.verified` flag that Flutterwave
+  /// payments need; verification itself is still approved by an admin.
+  /// 'app_store' (iOS) was missing, so every iOS verification submission
+  /// stopped at "Payment is not verified yet" after a successful charge.
+  static bool _isStoreProvider(String? provider) {
     final p = (provider ?? '').trim().toLowerCase();
-    return p == 'google_play_billing' || p == 'google_play';
+    return p == 'google_play_billing' ||
+        p == 'google_play' ||
+        p == 'app_store' ||
+        p == 'apple';
   }
 
   static const bool _forceShowDebugDetails = true;
@@ -1456,7 +1465,7 @@ class MasterLeaguesRepositoryFirebase {
     }
 
     final paymentProvider = (paymentData['provider'] as String? ?? '');
-    final isGooglePlayPayment = _isGooglePlayProvider(paymentProvider);
+    final isGooglePlayPayment = _isStoreProvider(paymentProvider);
     final verification = (paymentData['verification'] is Map)
         ? (paymentData['verification'] as Map).cast<String, dynamic>()
         : <String, dynamic>{};
@@ -1535,7 +1544,7 @@ class MasterLeaguesRepositoryFirebase {
         final payMap =
             (payDoc.data() ?? <String, dynamic>{}).cast<String, dynamic>();
         final txnIsGooglePlay =
-            _isGooglePlayProvider(payMap['provider'] as String?);
+            _isStoreProvider(payMap['provider'] as String?);
         final payVerification = (payMap['verification'] is Map)
             ? (payMap['verification'] as Map).cast<String, dynamic>()
             : <String, dynamic>{};
@@ -2053,7 +2062,7 @@ class MasterLeaguesRepositoryFirebase {
       }
 
       final paymentProvider = (paymentData['provider'] as String? ?? '');
-      final isGooglePlayPayment = _isGooglePlayProvider(paymentProvider);
+      final isGooglePlayPayment = _isStoreProvider(paymentProvider);
 
       final verification = (paymentData['verification'] is Map)
           ? (paymentData['verification'] as Map).cast<String, dynamic>()
@@ -2128,7 +2137,7 @@ class MasterLeaguesRepositoryFirebase {
         }
 
         final txnProvider = (payMap['provider'] as String? ?? '');
-        final txnIsGooglePlay = _isGooglePlayProvider(txnProvider);
+        final txnIsGooglePlay = _isStoreProvider(txnProvider);
         final payVerification = (payMap['verification'] is Map)
             ? (payMap['verification'] as Map).cast<String, dynamic>()
             : <String, dynamic>{};
