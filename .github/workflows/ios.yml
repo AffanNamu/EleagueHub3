@@ -340,6 +340,18 @@ jobs:
               flutter_additional_ios_build_settings(target)
               target.build_configurations.each do |config|
                 config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+                # permission_handler compiles every iOS permission OUT unless
+                # it is enabled here. A disabled permission is reported as
+                # denied WITHOUT ever showing the system prompt -- which is
+                # why the QR scanner's camera stayed black after "Continue"
+                # and voice rooms joined without the microphone on iPhone.
+                # Enable exactly the permissions the app requests through
+                # permission_handler (Permission.camera / .microphone /
+                # .notification); nothing else.
+                defs = config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] || ['$(inherited)']
+                defs = defs.split(' ') if defs.is_a?(String)
+                defs += ['PERMISSION_CAMERA=1', 'PERMISSION_MICROPHONE=1', 'PERMISSION_NOTIFICATIONS=1']
+                config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] = defs.uniq
               end
             end
           end
@@ -1224,6 +1236,17 @@ jobs:
           cd ios
           pod install --repo-update
           echo "✅ Pods installed"
+
+          # Fail the build if permission_handler's permissions aren't enabled
+          # (see the Podfile post_install above): without them iOS never
+          # shows the camera/microphone prompt and the features stay dead.
+          for p in PERMISSION_CAMERA=1 PERMISSION_MICROPHONE=1 PERMISSION_NOTIFICATIONS=1; do
+            grep -q "$p" Pods/Pods.xcodeproj/project.pbxproj || {
+              echo "::error::$p is not set in the Pods project; permission_handler would deny it without prompting."
+              exit 1
+            }
+          done
+          echo "✅ permission_handler: camera, microphone and notifications enabled"
 
       # ─────────────────────────────────────────
       # 8. BUILD IPA
